@@ -89,7 +89,7 @@ namespace PhotoSel.Services
 
             Bitmap img = null;
 
-            try
+           /* try
             {
                 using (var fstream = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096))
                 {
@@ -100,7 +100,7 @@ namespace PhotoSel.Services
             {
                 // TODO: log exception
                 img = null;
-            }
+            }*/
 
             if (img == null)
             {
@@ -176,7 +176,7 @@ namespace PhotoSel.Services
         {
             try
             {
-                Bitmap bimg = new Bitmap(Stream);
+                Bitmap bimg = Bitmap.DecodeToWidth(Stream, RequiredWidth);
 
                 ImageSource = bimg;
             } catch (Exception e)

@@ -10,8 +10,7 @@ using System.Windows.Input;
 namespace PhotoSel.Net10.Behaviors
 {
     class DelayKeyBinding : KeyBinding
-    {
-        // Using a DependencyProperty as the backing store for RepeatDelay.  This enables animation, styling, binding, etc...
+    {        
         public static readonly StyledProperty<int> RepeatDelayProperty = StyledProperty<int>.Register< DelayKeyBinding, int>(nameof(RepeatDelay), 0);
 
         /// <summary>
