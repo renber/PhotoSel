@@ -8,7 +8,7 @@ namespace PhotoSel.Net10.Behaviors
 {
     internal class CenterSelectionInListBox : Behavior<ListBox>
     {
-        int itemWidth = 80;
+        int itemWidth = 90;
 
         /// <summary>
         ///  When Beahvior is attached
@@ -32,7 +32,7 @@ namespace PhotoSel.Net10.Behaviors
         {
             if (sender is ListBox listBox)
             {                
-                double displayedItems = listBox.Bounds.Width / itemWidth - 1;
+                double displayedItems = listBox.Bounds.Width / itemWidth;
                 int scrolloffset = (int)(displayedItems / 2);
                 scrolloffset -= (scrolloffset % 2 == 0) ? 2 : 1;
 
