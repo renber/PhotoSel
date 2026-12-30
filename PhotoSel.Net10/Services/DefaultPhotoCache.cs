@@ -87,20 +87,25 @@ namespace PhotoSel.Services
         {
             // atm: thumbnails are not freed
 
-            Bitmap img = null;
+            Bitmap? img = null;
 
-           /* try
+            // reading the embedded thumbnail produces garbage for some images
+            try
             {
                 using (var fstream = new FileStream(filepath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096))
                 {
                     var dirs = ImageMetadataReader.ReadMetadata(fstream);
-                    img = ReadThumbnailFromExif(filepath, dirs.OfType<ExifThumbnailDirectory>().FirstOrDefault());
+                    var thumbDir = dirs.OfType<ExifThumbnailDirectory>().FirstOrDefault();
+                    if (thumbDir != null)
+                    {
+                        img = ReadThumbnailFromExif(filepath, thumbDir);
+                    }                    
                 }
             } catch (Exception e)
             {
                 // TODO: log exception
                 img = null;
-            }*/
+            }
 
             if (img == null)
             {
@@ -113,20 +118,21 @@ namespace PhotoSel.Services
             return img;
         }
 
-        protected Bitmap ReadThumbnailFromExif(String filename, ExifThumbnailDirectory thumbnails)
+        protected Bitmap? ReadThumbnailFromExif(String filename, ExifThumbnailDirectory thumbnails)
         {
-            if (thumbnails == null)
-                return null;
-
             //Assert.IsTrue(thumbnails.GetDescription(ExifThumbnailDirectory.TagCompression).StartsWith("JPEG"));
-            long thumbnailOffset = Int64.Parse(thumbnails.GetDescription(ExifThumbnailDirectory.TagThumbnailOffset).Split(' ')[0]);
+            long thumbnailOffset = Int64.Parse((thumbnails.GetDescription(ExifThumbnailDirectory.TagThumbnailOffset) ?? "").Split(' ')[0]);
             const int maxIssue35Offset = 12;
-            int thumbnailLength = Int32.Parse(thumbnails.GetDescription(ExifThumbnailDirectory.TagThumbnailLength).Split(' ')[0]) + maxIssue35Offset;
+            int thumbnailLength = Int32.Parse((thumbnails.GetDescription(ExifThumbnailDirectory.TagThumbnailLength) ?? "").Split(' ')[0]) + maxIssue35Offset;
             byte[] thumbnail = new byte[thumbnailLength];
             using (FileStream imageStream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
                 imageStream.Seek(thumbnailOffset, SeekOrigin.Begin);
-                imageStream.Read(thumbnail, 0, thumbnailLength);
+                int readCount = imageStream.Read(thumbnail, 0, thumbnailLength);
+                if (readCount < thumbnailLength)
+                {
+                    return null;
+                }
             }
 
             // work around Metadata Extractor issue #35
@@ -142,10 +148,14 @@ namespace PhotoSel.Services
                 }
             }
 
+            if (issue35Offset == 0)
+            {
+                return null;
+            }
+
             using (MemoryStream thumbnailStream = new MemoryStream(thumbnail, issue35Offset, thumbnailLength - issue35Offset, false))
             {
-                Bitmap bitmap = new Bitmap(thumbnailStream);                
-                return bitmap;                
+                return new Bitmap(thumbnailStream);                                
             }
         }        
     }
