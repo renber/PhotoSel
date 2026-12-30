@@ -1,0 +1,33 @@
+﻿<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:c="using:PhotoSel.Net10.Controls"
+        xmlns:b="using:PhotoSel.Net10.Behaviors"
+        xmlns:viewmodels="using:PhotoSel.Net10.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        WindowStartupLocation="CenterScreen"
+        x:DataType="viewmodels:MainViewModel"
+        x:Class="PhotoSel.Net10.MainWindow"
+        Title="PhotoSel">
+    <Window.KeyBindings>
+        <b:DelayKeyBinding Gesture="Left" Command="{Binding PreviousPhotoCommand}" RepeatDelay="500" />
+        <b:DelayKeyBinding Gesture="Right" Command="{Binding NextPhotoCommand}" RepeatDelay="500" />
+
+        <KeyBinding Gesture="S" Command="{Binding ToggleSelectionCommand}"/>
+        <KeyBinding Gesture="Space" Command="{Binding ToggleSelectionCommand}"/>
+    </Window.KeyBindings>
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="5">
+        <GroupBox Header="Source folder" Padding="5">
+            <c:SourceSelectionControl />
+        </GroupBox>
+        <GroupBox Grid.Row="1" Header="Photos" Padding="5">
+            <c:PhotoNavigatorControl />
+        </GroupBox>
+
+        <GroupBox Grid.Row="2" Header="Result" Margin="0 10 0 0" Padding="5">
+            <c:ResultExportControl />
+        </GroupBox>
+    </Grid>
+</Window>

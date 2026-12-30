@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewmodels="using:PhotoSel.Net10.ViewModels"
+             x:DataType="viewmodels:MainViewModel"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="PhotoSel.Net10.Controls.ResultExportControl">
+<Grid>
+    <StackPanel Orientation="Horizontal">
+        <Button Content="Copy selected photos to folder" Command="{Binding CopySelectedToFolderCommand}" Padding="5 2" />
+    </StackPanel>
+</Grid>
+</UserControl>

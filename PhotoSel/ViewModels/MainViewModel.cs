@@ -31,7 +31,7 @@ namespace PhotoSel.ViewModels
                     // preload the next two images (asynchronously)
                     foreach (var p in Photos.Skip(CurrentPhotoNumber).Take(2))
                     {
-                        p.PreloadImage();
+                        _ = p.PreloadImage();
                     }
                 }
             }
@@ -117,13 +117,20 @@ namespace PhotoSel.ViewModels
             }, () => Photos.Count > 0);
         }
 
-        protected void LoadPhotosFromFolder(String folder)
+        protected void LoadPhotosFromFolder(String folder, bool includeSubdirectories = true)
         {
             Photos.Clear();
 
-            foreach(var f in Directory.GetFiles(folder, "*.jpg"))
+            var loadedPhotos = new List<PhotoViewModel>();
+
+            foreach(var f in Directory.GetFiles(folder, "*.jpg", includeSubdirectories ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly))
             {
-                Photos.Add(new PhotoViewModel(f, PhotoCache));
+                loadedPhotos.Add(new PhotoViewModel(f, PhotoCache));
+            }     
+            
+            foreach(var p in loadedPhotos.OrderBy(x => x.DateTime))
+            {
+                Photos.Add(p);
             }            
 
             SelectedPhoto = Photos.FirstOrDefault();
@@ -162,9 +169,22 @@ namespace PhotoSel.ViewModels
 
         protected void CopySelectedPhotosToFolder(String targetFolder)
         {
-            foreach(var sel in Photos.Where(x => x.IsSelected))
+            foreach (var sel in Photos.Where(x => x.IsSelected))
             {
-                File.Copy(sel.FilePath, targetFolder + "\\" + Path.GetFileName(sel.FilePath));
+                string targetPath = targetFolder;
+                string ext = Path.GetExtension(sel.FilePath).ToLower();
+
+                string base_fname = $"IMG_{sel.DateTime.ToString("yyyyy-MM-dd_HH-mm-ss")}";
+                string fname = base_fname;
+                int suffix = 1;
+
+                while (File.Exists(Path.Combine(targetPath, fname + ext)))
+                {
+                    suffix++;
+                    fname = $"{base_fname}_{suffix:00}";
+                }
+                
+                File.Copy(sel.FilePath, Path.Combine(targetPath, fname + ext), true);                
             }
         }
 

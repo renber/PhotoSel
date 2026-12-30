@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewmodels="using:PhotoSel.Net10.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:DataType="viewmodels:PhotoViewModel"
+             x:Class="PhotoSel.Net10.Controls.PhotoControl">
+  <Grid>
+        <Border BorderThickness="10" BorderBrush="{Binding IsSelected, Converter={StaticResource boolToBorderBrushConv}}">
+            <Image Source="{Binding Image}" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Image.RenderTransform>
+                    <RotateTransform Angle="{Binding Rotation, Mode=OneWay}" CenterX="0.5" CenterY="0.5" />
+                </Image.RenderTransform>
+            </Image>
+        </Border>
+
+        <StackPanel Orientation="Vertical" Background="#AA000000" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10 0 0 10">
+            <TextBlock FontWeight="SemiBold" Foreground="White"><Run Text="Filename:"/> <Run Text="{Binding Filename, Mode=OneWay}"/></TextBlock>
+        </StackPanel>
+    </Grid>
+</UserControl>

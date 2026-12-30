@@ -29,10 +29,8 @@ namespace PhotoSel.Behaviors
         void AssociatedObject_SelectionChanged(object sender,
                                                SelectionChangedEventArgs e)
         {
-            if (sender is ListBox)
-            {
-                ListBox listBox = (sender as ListBox);
-
+            if (sender is ListBox listBox)
+            {                
                 double displayedItems = listBox.ActualWidth / itemWidth - 1;
                 int scrolloffset = (int)(displayedItems / 2);
                 scrolloffset -= (scrolloffset % 2 == 0) ? 2 : 1;

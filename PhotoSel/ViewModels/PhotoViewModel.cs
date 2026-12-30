@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -18,8 +19,10 @@ namespace PhotoSel.ViewModels
 {
     class PhotoViewModel : ViewModelBase
     {
-        // restrict the maximum number of parallel thumbail loader tasks
+        // restrict the maximum number of parallel thumbnail loader tasks
         static SemaphoreSlim thumbnailLoadSemaphore = new SemaphoreSlim(5, 5);
+
+        public DateTime DateTime { get; private set; }
 
         IPhotoCache PhotoCache { get; }
 
@@ -50,7 +53,7 @@ namespace PhotoSel.ViewModels
                    {
                        OnPropertyChanged();
                    });
-                    return null;
+                   return null;
                 }                                
             }            
         }
@@ -87,11 +90,12 @@ namespace PhotoSel.ViewModels
 
             FilePath = filepath;
             FileUri = new Uri(filepath);
-            Filename = Path.GetFileName(filepath);
+            Filename = Path.GetFileName(filepath);            
 
             dispatcher = Dispatcher.CurrentDispatcher;
 
-            ReadMetaData().ConfigureAwait(false);
+            DateTime = System.IO.File.GetLastWriteTime(FilePath);
+            ReadMetaData(); //.ConfigureAwait(false);
         }
 
         public async Task PreloadImage()
@@ -119,26 +123,43 @@ namespace PhotoSel.ViewModels
             }
         }
 
-        protected async Task ReadMetaData()
+        protected void ReadMetaData() // async Task
         {
-            await Task.Run(() =>
-          {
+          //  await Task.Run(() =>
+          //{
               using (var fstream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096))
               {
                   try
                   {
-                      var dirs = ImageMetadataReader.ReadMetadata(fstream);                      
+                      var dirs = ImageMetadataReader.ReadMetadata(fstream);
+                      ReadTimestamp(dirs.OfType<ExifIfd0Directory>().FirstOrDefault(), dispatcher);
                       ReadOrientation(dirs.OfType<ExifIfd0Directory>().FirstOrDefault(), dispatcher);
                   } catch (Exception e)
                   {
                       // TODO: log
                   }
               }
-          });
+          //});
         }
-      
-        protected void ReadOrientation(ExifIfd0Directory exif, Dispatcher dispatcher)
+
+        protected void ReadTimestamp(ExifIfd0Directory exif, Dispatcher dispatcher)
         {
+            var dateTimeText = exif.GetDescription(ExifDirectoryBase.TagDateTime);
+
+            if (!String.IsNullOrEmpty(dateTimeText))
+            {
+                try
+                {
+                    DateTime = DateTime.ParseExact(dateTimeText, "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                } catch (Exception exc)
+                {
+                    Debugger.Break();
+                }
+            }
+        }
+
+        protected void ReadOrientation(ExifIfd0Directory exif, Dispatcher dispatcher)
+        {            
             if (exif == null)
                 return;
 
