@@ -15,5 +15,7 @@ namespace PhotoSel.Services
         Task<bool> ShowConfirmation(string message);
 
         Task<Tuple<bool, string>> BrowseForFolder(string title);
+
+        void SwitchFullScreenMode(bool fullscreen);
     }
 }

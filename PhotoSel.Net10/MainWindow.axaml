@@ -9,6 +9,7 @@
         WindowStartupLocation="CenterScreen"
         x:DataType="viewmodels:MainViewModel"
         x:Class="PhotoSel.Net10.MainWindow"
+        Padding="5"
         Title="PhotoSel">
     <Window.KeyBindings>
         <b:DelayKeyBinding Gesture="Left" Command="{Binding PreviousPhotoCommand}" RepeatDelay="500" />
@@ -16,17 +17,20 @@
 
         <KeyBinding Gesture="S" Command="{Binding ToggleSelectionCommand}"/>
         <KeyBinding Gesture="Space" Command="{Binding ToggleSelectionCommand}"/>
+
+        <KeyBinding Gesture="F11" Command="{Binding ToggleFullScreenCommand}"/>
+        <KeyBinding Gesture="Alt+Enter" Command="{Binding ToggleFullScreenCommand}"/>
     </Window.KeyBindings>
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="5">
-        <GroupBox Header="Source folder" Padding="5">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <GroupBox Header="Source folder" Padding="5" IsVisible="{Binding !IsInFullScreenMode}">
             <c:SourceSelectionControl />
         </GroupBox>
         <GroupBox Grid.Row="1" Header="Photos" Padding="5">
             <c:PhotoNavigatorControl />
         </GroupBox>
 
-        <GroupBox Grid.Row="2" Header="Result" Margin="0 10 0 0" Padding="5">
+        <GroupBox Grid.Row="2" Header="Result" Margin="0 10 0 0" Padding="5" IsVisible="{Binding !IsInFullScreenMode}">
             <c:ResultExportControl />
         </GroupBox>
     </Grid>

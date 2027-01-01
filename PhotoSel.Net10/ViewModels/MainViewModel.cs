@@ -21,6 +21,9 @@ namespace PhotoSel.Net10.ViewModels
 
         public AvaloniaList<PhotoViewModel> Photos { get; } = new AvaloniaList<PhotoViewModel>();
 
+        bool isInFullScreenMode;
+        public bool IsInFullScreenMode { get => isInFullScreenMode; private set => SetProperty(ref isInFullScreenMode, value); }
+
         PhotoViewModel? selectedPhoto;
         public PhotoViewModel? SelectedPhoto
         {
@@ -66,6 +69,8 @@ namespace PhotoSel.Net10.ViewModels
         public IRelayCommand ToggleSelectionCommand { get; private set; }
 
         public IRelayCommand ResetSelectedItemsCommand { get; private set; }
+
+        public IRelayCommand ToggleFullScreenCommand { get; private set; }
 
         public MainViewModel(IPhotoCache photoCache, IDialogService dialogService)
         {
@@ -141,6 +146,12 @@ namespace PhotoSel.Net10.ViewModels
                     SaveFileListCommand.Execute(null);
                 }
             }, () => SelectedPhotosCount > 0);
+
+            ToggleFullScreenCommand = new RelayCommand(() =>
+            {
+                IsInFullScreenMode = !IsInFullScreenMode;
+                DialogService.SwitchFullScreenMode(IsInFullScreenMode);                
+            });
 
             PropertyChanged += (s, e) => NotifyCanExecuteChanged();
         }

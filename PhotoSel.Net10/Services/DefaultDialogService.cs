@@ -1,6 +1,8 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using Microsoft.Extensions.Logging;
 using MsBox.Avalonia;
 using MsBox.Avalonia.Enums;
@@ -68,6 +70,17 @@ namespace PhotoSel.Services
             }
 
             return Tuple.Create(false, "");
+        }
+
+        public void SwitchFullScreenMode(bool fullscreen)
+        {            
+            var owner = GetDialogOwner();
+            owner.WindowState = fullscreen ? WindowState.FullScreen : WindowState.Normal;
+
+            if (Application.Current is { } app)
+            {
+                app.RequestedThemeVariant = fullscreen ? ThemeVariant.Dark : ThemeVariant.Default;
+            }
         }
     }
 }
