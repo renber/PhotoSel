@@ -18,7 +18,7 @@ namespace PhotoSel.Services
         /// Returns the image synchronously,
         /// if the image is already cached, the cached version is returned, otherwise the image is loaded
         /// </summary>        
-        Bitmap GetImage(String filepath);
+        Bitmap? GetImage(String filepath);
 
         /// <summary>
         /// Preloads the image and adds it to the cache asynchronously
@@ -32,6 +32,6 @@ namespace PhotoSel.Services
         /// </summary>
         /// <param name="filepath"></param>
         /// <returns></returns>
-        Bitmap GetThumbnail(String filepath);
+        Bitmap? GetThumbnail(String filepath);
     }
 }

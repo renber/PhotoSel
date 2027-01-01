@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Xaml.Interactivity;
 using System;
 using System.Collections.Generic;
@@ -8,11 +9,17 @@ namespace PhotoSel.Net10.Behaviors
 {
     internal class CenterSelectionInListBox : Behavior<ListBox>
     {
-        int itemWidth = 90;
+        public static readonly StyledProperty<int> ItemWidthProperty = StyledProperty<int>.Register<CenterSelectionInListBox, int>(nameof(ItemWidth), 100);
 
         /// <summary>
-        ///  When Beahvior is attached
+        /// Width of the items
         /// </summary>
+        public int ItemWidth
+        {
+            get { return (int)GetValue(ItemWidthProperty); }
+            set { SetValue(ItemWidthProperty, value); }
+        }
+
         protected override void OnAttached()
         {
             base.OnAttached();
@@ -23,16 +30,11 @@ namespace PhotoSel.Net10.Behaviors
             }            
         }
 
-        /// <summary>
-        /// On Selection Changed
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
         void AssociatedObject_SelectionChanged(object? sender, SelectionChangedEventArgs e)
         {
             if (sender is ListBox listBox)
             {                
-                double displayedItems = listBox.Bounds.Width / itemWidth;
+                double displayedItems = listBox.Bounds.Width / ItemWidth;
                 int scrolloffset = (int)(displayedItems / 2);
                 scrolloffset -= (scrolloffset % 2 == 0) ? 2 : 1;
 
@@ -71,9 +73,6 @@ namespace PhotoSel.Net10.Behaviors
             }
         }
 
-        /// <summary>
-        /// When behavior is detached
-        /// </summary>
         protected override void OnDetaching()
         {
             base.OnDetaching();

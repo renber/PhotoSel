@@ -38,11 +38,13 @@ namespace PhotoSel.Services
             return images.Exists(x => x.FilePath == filepath);
         }
 
-        public Bitmap GetImage(String filepath)
+        public Bitmap? GetImage(String filepath)
         {
             var img = images.FirstOrDefault(x => x.FilePath == filepath);
             if (img != null)
+            {
                 return img.ImageSource;
+            }
 
             TrimCache();
 
@@ -83,7 +85,7 @@ namespace PhotoSel.Services
             });
         }
 
-        public Bitmap GetThumbnail(String filepath)
+        public Bitmap? GetThumbnail(String filepath)
         {
             // atm: thumbnails are not freed
 
@@ -168,9 +170,9 @@ namespace PhotoSel.Services
     {        
         public string FilePath { get; }
 
-        public Bitmap ImageSource { get; private set; }
+        public Bitmap? ImageSource { get; private set; }
 
-        private Stream Stream { get; set; }
+        private Stream? Stream { get; set; }
 
         int RequiredWidth { get; }
 
@@ -186,9 +188,11 @@ namespace PhotoSel.Services
         {
             try
             {
-                Bitmap bimg = Bitmap.DecodeToWidth(Stream, RequiredWidth);
-
-                ImageSource = bimg;
+                if (Stream != null)
+                {
+                    Bitmap bimg = Bitmap.DecodeToWidth(Stream, RequiredWidth);
+                    ImageSource = bimg;
+                }                
             } catch (Exception e)
             {
                 ImageSource = null;

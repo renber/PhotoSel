@@ -38,7 +38,7 @@ namespace PhotoSel.Net10.ViewModels
         double rotation = 0;
         public double Rotation { get => rotation; set => SetProperty(ref rotation, value); }
 
-        public Bitmap Image
+        public Bitmap? Image
         {
             get
             {
@@ -50,9 +50,10 @@ namespace PhotoSel.Net10.ViewModels
                 {
                     PhotoCache.CacheImage(FilePath).ContinueWith((t) =>
                     {
-                        OnPropertyChanged();
+                        OnPropertyChanged(nameof(Image));
                     });
-                    return null;
+
+                    return ThumbnailImage;
                 }
             }
         }
@@ -62,15 +63,15 @@ namespace PhotoSel.Net10.ViewModels
 
         public bool thumbnailLoaded;
 
-        Bitmap thumbnailImage;
-        public Bitmap ThumbnailImage
+        Bitmap? thumbnailImage;
+        public Bitmap? ThumbnailImage
         {
             get
             {
                 if (!thumbnailLoaded && !isLoadingThumbnail)
                 {
                     IsLoadingThumbnail = true;
-                    LoadThumbnail().ConfigureAwait(false);
+                    _ = LoadThumbnail();
                 }
 
                 return thumbnailImage;
@@ -94,13 +95,15 @@ namespace PhotoSel.Net10.ViewModels
             dispatcher = Dispatcher.CurrentDispatcher;
 
             DateTime = System.IO.File.GetLastWriteTime(FilePath);
-            ReadMetaData(); //.ConfigureAwait(false);
+            ReadMetaData();
         }
 
         public async Task PreloadImage()
         {
             if (!PhotoCache.ContainsImage(FilePath))
+            {
                 await PhotoCache.CacheImage(FilePath);
+            }
         }
 
         protected async Task LoadThumbnail()
@@ -113,7 +116,7 @@ namespace PhotoSel.Net10.ViewModels
             {
                 await Task.Run(() =>
                 {
-                    Bitmap img = PhotoCache.GetThumbnail(FilePath);
+                    Bitmap? img = PhotoCache.GetThumbnail(FilePath);
                     dispatcher.InvokeAsync(() => ThumbnailImage = img);
                 });
             }
@@ -130,10 +133,13 @@ namespace PhotoSel.Net10.ViewModels
             using (var fstream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096))
             {
                 try
-                {
+                {                    
                     var dirs = ImageMetadataReader.ReadMetadata(fstream);
-                    ReadTimestamp(dirs.OfType<ExifIfd0Directory>().FirstOrDefault(), dispatcher);
-                    ReadOrientation(dirs.OfType<ExifIfd0Directory>().FirstOrDefault(), dispatcher);
+                    if (dirs.OfType<ExifIfd0Directory>().FirstOrDefault() is ExifIfd0Directory d0dir)
+                    {
+                        ReadTimestamp(d0dir, dispatcher);
+                        ReadOrientation(d0dir, dispatcher);
+                    }                                       
                 }
                 catch (Exception e)
                 {
@@ -155,7 +161,7 @@ namespace PhotoSel.Net10.ViewModels
                 }
                 catch (Exception exc)
                 {
-                    Debugger.Break();
+                    // todo: log
                 }
             }
         }

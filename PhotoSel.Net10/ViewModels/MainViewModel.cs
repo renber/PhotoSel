@@ -1,4 +1,7 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using Avalonia.Collections;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using PhotoSel.Services;
 using System;
 using System.Collections.Generic;
@@ -6,19 +9,20 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace PhotoSel.Net10.ViewModels
 {
-    class MainViewModel : ViewModelBase
+    partial class MainViewModel : ViewModelBase
     {
         IPhotoCache PhotoCache { get; }
         IDialogService DialogService { get; }
 
-        public ObservableCollection<PhotoViewModel> Photos { get; } = new ObservableCollection<PhotoViewModel>();
+        public AvaloniaList<PhotoViewModel> Photos { get; } = new AvaloniaList<PhotoViewModel>();
 
-        PhotoViewModel selectedPhoto;
-        public PhotoViewModel SelectedPhoto
+        PhotoViewModel? selectedPhoto;
+        public PhotoViewModel? SelectedPhoto
         {
             get => selectedPhoto;
             set
@@ -39,9 +43,12 @@ namespace PhotoSel.Net10.ViewModels
         string sourceFolder = "";
         public string SourceFolder { get => sourceFolder; set => SetProperty(ref sourceFolder, value); }
 
-        public int CurrentIndex => Photos.IndexOf(SelectedPhoto);
+        public int CurrentIndex => SelectedPhoto == null ? - 1 : Photos.IndexOf(SelectedPhoto);
         public int CurrentPhotoNumber => CurrentIndex + 1;
         public int PhotoCount => Photos.Count;
+
+        [ObservableProperty]
+        public bool includeSubdirectories = true;          
 
         public int SelectedPhotosCount => Photos.Count(x => x.IsSelected);
 
@@ -58,23 +65,24 @@ namespace PhotoSel.Net10.ViewModels
         public IRelayCommand NextPhotoCommand { get; private set; }
         public IRelayCommand ToggleSelectionCommand { get; private set; }
 
+        public IRelayCommand ResetSelectedItemsCommand { get; private set; }
+
         public MainViewModel(IPhotoCache photoCache, IDialogService dialogService)
         {
             PhotoCache = photoCache ?? throw new ArgumentNullException(nameof(photoCache));
             DialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
 
-            InitCommands();
-        }
-
-        protected void InitCommands()
-        {
             // commands
             LoadFolderCommand = new RelayCommand(() =>
             {
                 if (Directory.Exists(SourceFolder))
-                    LoadPhotosFromFolder(sourceFolder);
+                {
+                    LoadPhotosFromFolder(sourceFolder, IncludeSubdirectories);
+                }
                 else
+                {
                     DialogService.ShowError("The given folder does not exist or is not accessible.");
+                }
             }, () => !String.IsNullOrEmpty(sourceFolder));
 
             BrowseForSourceFolderCommand = new AsyncRelayCommand(async () =>
@@ -90,15 +98,18 @@ namespace PhotoSel.Net10.ViewModels
             PreviousPhotoCommand = new RelayCommand(() => SelectedPhoto = Photos[CurrentIndex - 1], () => CurrentIndex > 0);
             NextPhotoCommand = new RelayCommand(() => SelectedPhoto = Photos[CurrentIndex + 1], () => CurrentIndex < Photos.Count - 1);
 
+            SaveFileListCommand = new RelayCommand(() => SaveSelectedFileList(sourceFolder + "\\__photosel.txt"), () => !String.IsNullOrEmpty(sourceFolder) && Photos.Count > 0);
+
             ToggleSelectionCommand = new RelayCommand(() =>
             {
-                SelectedPhoto.IsSelected = !SelectedPhoto.IsSelected;
-                SaveFileListCommand.Execute(null);
+                if (SelectedPhoto != null)
+                {
+                    SelectedPhoto.IsSelected = !SelectedPhoto.IsSelected;
+                    SaveFileListCommand.Execute(null);
+                }                
 
                 OnPropertyChanged(nameof(SelectedPhotosCount));
-            }, () => SelectedPhoto != null);
-
-            SaveFileListCommand = new RelayCommand(() => SaveSelectedFileList(sourceFolder + "\\__photosel.txt"), () => !String.IsNullOrEmpty(sourceFolder) && Photos.Count > 0);
+            }, () => SelectedPhoto != null);            
 
             CopySelectedToFolderCommand = new AsyncRelayCommand(async () =>
             {
@@ -118,7 +129,28 @@ namespace PhotoSel.Net10.ViewModels
                 }
             }, () => Photos.Count > 0);
 
+            ResetSelectedItemsCommand = new AsyncRelayCommand(async () =>
+            {
+                if (await DialogService.ShowConfirmation("Do you really want to reset all selected items?"))
+                {
+                    foreach (var p in Photos)
+                    {
+                        p.IsSelected = false;
+                    }
+
+                    SaveFileListCommand.Execute(null);
+                }
+            }, () => SelectedPhotosCount > 0);
+
             PropertyChanged += (s, e) => NotifyCanExecuteChanged();
+        }
+
+        partial void OnIncludeSubdirectoriesChanged(bool value)
+        {
+            if (LoadFolderCommand.CanExecute(null))
+            {
+                LoadFolderCommand.Execute(null);
+            }            
         }
 
         protected void LoadPhotosFromFolder(String folder, bool includeSubdirectories = true)
@@ -132,12 +164,10 @@ namespace PhotoSel.Net10.ViewModels
                 loadedPhotos.Add(new PhotoViewModel(f, PhotoCache));
             }
 
-            foreach (var p in loadedPhotos.OrderBy(x => x.DateTime))
-            {
-                Photos.Add(p);
-            }
+            Photos.AddRange(loadedPhotos.OrderBy(x => x.DateTime));
 
             SelectedPhoto = Photos.FirstOrDefault();
+
             OnPropertyChanged(nameof(PhotoCount));
 
             if (File.Exists(sourceFolder + "\\__photosel.txt"))
@@ -161,10 +191,12 @@ namespace PhotoSel.Net10.ViewModels
             {
                 while (!reader.EndOfStream)
                 {
-                    string fname = reader.ReadLine();
-                    var p = Photos.FirstOrDefault(x => x.FileUri.AbsolutePath == fname);
+                    string? fname = reader.ReadLine();                    
+                    var p = Photos.FirstOrDefault(x => x.FileUri.AbsolutePath == fname);  
                     if (p != null)
+                    {
                         p.IsSelected = true;
+                    }                    
                 }
             }
 
@@ -201,6 +233,7 @@ namespace PhotoSel.Net10.ViewModels
             PreviousPhotoCommand.NotifyCanExecuteChanged();
             NextPhotoCommand.NotifyCanExecuteChanged();
             ToggleSelectionCommand.NotifyCanExecuteChanged();
+            ResetSelectedItemsCommand.NotifyCanExecuteChanged();
         }
 
     }
